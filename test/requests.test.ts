@@ -126,6 +126,21 @@ describe('a notification to the staff', () => {
 	});
 });
 
+describe('a write with nothing to say', () => {
+	it.each([
+		['reservationChange:discard', { changeId: ID.other }],
+		['reservation:checkIn', {}],
+	])('%s still sends a body, which the PMS asks for', async (key, more) => {
+		const { sent, error } = await run(
+			[parametersOf(key, { reservationId: ID.reservation, ...more })],
+			ok,
+		);
+		expect(error).toBeUndefined();
+		expect(sent[0].body).toEqual({});
+		expect(sent[0].headers['Content-Type']).toBe('application/json');
+	});
+});
+
 describe('long lists', () => {
 	const pages: FakePms = ({ qs }) => {
 		const start = Number(qs.cursor ?? 0);
@@ -245,6 +260,17 @@ describe('refusals', () => {
 			expect(sent).toHaveLength(1);
 			expect(error?.description).toContain(`same idempotency key: ${ID.event}-${ID.node}-0`);
 		}
+	});
+
+	it('keep saying so when n8n knows the network error by its code', async () => {
+		const reset = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
+		const { output } = await run([payment()], () => reset, {
+			eventId: ID.event,
+			continueOnFail: true,
+		});
+		expect(output[0].json.error).toBe(
+			'The PMS did not answer, so it is not known whether the change was made: read ECONNRESET',
+		);
 	});
 
 	it.each(['..', 'abc', '../guests'])(

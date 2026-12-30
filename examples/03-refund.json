@@ -11,7 +11,7 @@
         -260
       ],
       "parameters": {
-        "content": "## Money returned\nTells the staff when a refund is recorded. A refund comes as a payment with a minus.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe connection must be allowed to see bills.",
+        "content": "## Money returned\nTells the staff when a refund is recorded. A refund comes as a recorded payment whose `kind` is `refund`.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe connection must be allowed to see bills.",
         "height": 240,
         "width": 620
       }
@@ -39,28 +39,12 @@
       }
     },
     {
-      "id": "8a3ad1d0-ccd7-5197-a0b5-842fef341686",
-      "name": "Each Event Once",
-      "type": "n8n-nodes-base.removeDuplicates",
-      "typeVersion": 2,
-      "position": [
-        220,
-        0
-      ],
-      "parameters": {
-        "operation": "removeItemsSeenInPreviousExecutions",
-        "logic": "removeItemsWithAlreadySeenKeyValues",
-        "dedupeValue": "={{ $json.id }}",
-        "options": {}
-      }
-    },
-    {
       "id": "a948f0c9-94ba-56ef-9a07-93faf4097010",
       "name": "Is a Refund",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        440,
+        220,
         0
       ],
       "parameters": {
@@ -73,12 +57,12 @@
           },
           "conditions": [
             {
-              "id": "ea48806c-56f3-5b76-a78a-4538d204e2fb",
-              "leftValue": "={{ $json.data.amount }}",
-              "rightValue": 0,
+              "id": "cc357239-e140-5786-a5ae-2e8e256f8483",
+              "leftValue": "={{ $json.data.kind }}",
+              "rightValue": "refund",
               "operator": {
-                "type": "number",
-                "operation": "lt"
+                "type": "string",
+                "operation": "equals"
               }
             }
           ],
@@ -94,7 +78,7 @@
       "type": "n8n-nodes-tape-chart.tapeChart",
       "typeVersion": 1,
       "position": [
-        660,
+        440,
         0
       ],
       "parameters": {
@@ -118,7 +102,7 @@
       "type": "n8n-nodes-tape-chart.tapeChart",
       "typeVersion": 1,
       "position": [
-        880,
+        660,
         0
       ],
       "parameters": {
@@ -140,17 +124,6 @@
   ],
   "connections": {
     "Payment Recorded": {
-      "main": [
-        [
-          {
-            "node": "Each Event Once",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Each Event Once": {
       "main": [
         [
           {

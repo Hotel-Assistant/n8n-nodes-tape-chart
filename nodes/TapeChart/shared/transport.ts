@@ -78,7 +78,11 @@ export async function apiRequest(context: ApiContext, request: ApiRequest): Prom
 		disableFollowRedirect: true,
 		timeout: request.timeout ?? TIMEOUT_MS,
 	};
-	if (request.body) options.body = withoutEmpty(request.body);
+	if (request.body) {
+		// as text: n8n leaves an empty object out of the request, and the PMS wants at least {}
+		options.body = JSON.stringify(withoutEmpty(request.body));
+		options.headers!['Content-Type'] = 'application/json';
+	}
 
 	const problemContext: ProblemContext = {
 		itemIndex,
@@ -96,13 +100,17 @@ export async function apiRequest(context: ApiContext, request: ApiRequest): Prom
 				options,
 			)) as FullResponse;
 		} catch (error) {
-			throw new NodeApiError(node, error as JsonObject, {
-				message: `The PMS did not answer: ${(error as Error).message}`,
+			const message = `The PMS did not answer${problemContext.write ? ', so it is not known whether the change was made' : ''}: ${(error as Error).message}`;
+			const failure = new NodeApiError(node, error as JsonObject, {
+				message,
 				description: problemContext.write
 					? uncertain(idempotencyKey)
 					: 'Check the PMS address in the credential and that the PMS is reachable from n8n.',
 				itemIndex,
 			});
+			// n8n puts its own words over ours when the error has a well-known code
+			failure.message = message;
+			throw failure;
 		}
 
 		const { statusCode, headers = {}, body } = response;

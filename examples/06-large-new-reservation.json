@@ -40,28 +40,12 @@
       }
     },
     {
-      "id": "15d21d6f-fc24-588c-a2aa-8534f91bf369",
-      "name": "Each Event Once",
-      "type": "n8n-nodes-base.removeDuplicates",
-      "typeVersion": 2,
-      "position": [
-        220,
-        0
-      ],
-      "parameters": {
-        "operation": "removeItemsSeenInPreviousExecutions",
-        "logic": "removeItemsWithAlreadySeenKeyValues",
-        "dedupeValue": "={{ $json.id }}",
-        "options": {}
-      }
-    },
-    {
       "id": "0ee21769-b434-540a-ab12-83cea9dd176c",
       "name": "Became Certain Now",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        440,
+        220,
         0
       ],
       "parameters": {
@@ -95,7 +79,7 @@
       "type": "n8n-nodes-tape-chart.tapeChart",
       "typeVersion": 1,
       "position": [
-        660,
+        440,
         0
       ],
       "parameters": {
@@ -119,7 +103,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        880,
+        660,
         0
       ],
       "parameters": {
@@ -162,7 +146,7 @@
       "type": "n8n-nodes-tape-chart.tapeChart",
       "typeVersion": 1,
       "position": [
-        1100,
+        880,
         0
       ],
       "parameters": {
@@ -184,17 +168,6 @@
   ],
   "connections": {
     "Reservation Made or Paid": {
-      "main": [
-        [
-          {
-            "node": "Each Event Once",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Each Event Once": {
       "main": [
         [
           {

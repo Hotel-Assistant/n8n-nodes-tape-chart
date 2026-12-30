@@ -46,6 +46,13 @@ export const problem = (status: number, slug: string, more: IDataObject = {}): A
 	body: { type: 'x', title: slug, status, slug, requestId: 'req-1', ...more },
 });
 
+/** n8n does not send an empty object at all. */
+const bodyOf = (body: unknown): IDataObject | undefined => {
+	if (typeof body === 'string') return JSON.parse(body) as IDataObject;
+	if (!body || Object.keys(body).length === 0) return undefined;
+	return JSON.parse(JSON.stringify(body)) as IDataObject;
+};
+
 /** What n8n does around a request: the credential signs it, then it goes out. */
 function http(pms: FakePms, sent: Sent[], credentials: IDataObject) {
 	return async (_type: string, options: IHttpRequestOptions) => {
@@ -55,7 +62,7 @@ function http(pms: FakePms, sent: Sent[], credentials: IDataObject) {
 			method: String(signed.method),
 			path: url.pathname.replace('/api/v1', ''),
 			qs: (signed.qs ?? {}) as IDataObject,
-			body: signed.body === undefined ? undefined : JSON.parse(JSON.stringify(signed.body)),
+			body: bodyOf(signed.body),
 			headers: (signed.headers ?? {}) as IDataObject,
 			options: signed,
 		};

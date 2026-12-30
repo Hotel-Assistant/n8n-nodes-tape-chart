@@ -64,7 +64,7 @@ Good to know:
 
 - **n8n must have a public `https` address on port 443.** The PMS does not send to `localhost`, to IP addresses or into a private network. Without a public address use a Schedule Trigger with *Reservation > Get Many*, as in example 7.
 - **Events leave right after the change**, or up to a minute later when that did not work. An older PMS always sends once a minute. While you listen for a test event in the editor, make the change in the PMS and wait.
-- **An event can arrive twice**, and two events can arrive in the wrong order. Put *Remove Duplicates* on `{{ $json.id }}` after the trigger, and read the reservation instead of trusting the event to be the latest.
+- **An event can arrive twice**, and two events can arrive in the wrong order. Creating, paying, notifying and sending with this node stay single, see [Nothing twice](#nothing-twice). Before a node of another service that must not repeat, put *Remove Duplicates* on `{{ $json.id }}` with *Retry On Fail* on: when the first two events come at the same moment, n8n's own node fails for one of them. Read the reservation instead of trusting the event to be the latest.
 - **Events can be lost.** After eight failed attempts the PMS gives up on one. Example 7 finds what was missed.
 - **Skipping own changes has a price.** Two workflows on one connection do not hear each other, and two different connections can still go round in circles; to stop that, filter on `{{ $json.data.actor.kind }}`. What a person does on the PMS screen always arrives.
 - **Set the time zone of the workflow to the one of the hotel** (*Workflow > Settings*). Schedules and `$now` follow it.
@@ -114,21 +114,22 @@ A connection may do only what is ticked for it. A new hotel connection starts wi
 | Rooms | on | Property: Get Room Types, Get Rooms (Bookings and calendar is enough too) |
 | Prices | on | Quote: Price · the Rate Plan list |
 | Bills and payments | on | the money in Folio: Get, *Only With Debt*, trigger: Payment Recorded |
-| Guests, contacts hidden | on | Guest: Get Many, Get · guest names in reservations |
+| Guests, with contacts hidden | on | Guest: Get Many, Get · guest names in reservations |
 | Message templates | on | the Template list of Send Template |
-| Hears at once | on | Tape Chart Trigger, every event |
-| Notifies staff | on | Staff: Notify\* |
-| Adds a note | on | Reservation: Append Note\* |
-| **Messages a guest** | **off** | Message: Send Template\* |
-| Creates bookings | off | Reservation: Create, Create Many · Quote: Booking |
-| Changes, adds services, checks in and out | off | Reservation: Update, Add Service, Remove Service, Check In, Check Out · Reservation Change: Request, Apply, Discard |
-| Cancels, marks no-show | off | Reservation: Cancel, No-Show · Reservation Change to cancel, no-show or reinstate |
+| Hears at once when something happens | on | Tape Chart Trigger, every event |
+| Notifies the staff | on | Staff: Notify\* |
+| Adds a note to a booking | on | Reservation: Append Note\* |
+| **Messages a guest from a template** | **off** | Message: Send Template\* |
+| Makes new bookings | off | Reservation: Create, Create Many · Quote: Booking |
+| Changes bookings and adds services | off | Reservation: Update, Add Service, Remove Service · Reservation Change: Request, Apply, Discard |
+| Checks guests in and out | off | Reservation: Check In, Check Out · Reservation Change: Early Departure (with the tick above) |
+| Cancels and marks no-shows | off | Reservation: Cancel, No-Show · Reservation Change to cancel, no-show or reinstate |
 | Closes rooms | off | Block: Create, Archive |
 | Records payments | off | Folio: Record Payment |
-| Creates and edits (guests) | off | Guest: Create, Update |
-| Guest events (under *More*) | off | Guest: Record Event |
+| Creates and edits guests | off | Guest: Create, Update |
+| Records events about a guest | off | Guest: Record Event |
 
-\*\* Get Guests also needs *Guests, contacts hidden*. A manual price, a past stay and an own penalty amount have rights of their own. The labels may differ a little between PMS versions.
+\*\* Get Guests also needs *Guests, with contacts hidden*. A manual price, a past stay and an own penalty amount have rights of their own. The labels may differ a little between PMS versions.
 
 ## Nothing twice
 
@@ -146,12 +147,12 @@ Import a file from [`examples`](examples) into n8n, choose your credential in th
 
 | | Starts | Public address | Ticks it needs |
 |---|---|---|---|
-| [1. Arrivals today that still owe](examples/01-arrivals-with-debt.json) | every morning | no | Bookings and calendar, Bills and payments, Notifies staff |
-| [2. Late cancellation](examples/02-late-cancellation.json) | on the event | yes | Bookings and calendar, Hears at once, Notifies staff |
-| [3. Money returned](examples/03-refund.json) | on the event | yes | Bookings and calendar, Bills and payments, Hears at once, Notifies staff |
-| [4. Large debt in the house](examples/04-large-debt-in-house.json) | every evening | no | Bookings and calendar, Bills and payments, Notifies staff |
-| [5. Weak days ahead](examples/05-weak-days.json) | every Monday | no | Bookings and calendar, Notifies staff |
-| [6. Large new reservation](examples/06-large-new-reservation.json) | on the event | yes | Bookings and calendar, Bills and payments, Hears at once, Notifies staff |
+| [1. Arrivals today that still owe](examples/01-arrivals-with-debt.json) | every morning | no | Bookings and calendar, Bills and payments, Notifies the staff |
+| [2. Late cancellation](examples/02-late-cancellation.json) | on the event | yes | Bookings and calendar, Hears at once when something happens, Notifies the staff |
+| [3. Money returned](examples/03-refund.json) | on the event | yes | Bookings and calendar, Bills and payments, Hears at once when something happens, Notifies the staff |
+| [4. Large debt in the house](examples/04-large-debt-in-house.json) | every evening | no | Bookings and calendar, Bills and payments, Notifies the staff |
+| [5. Weak days ahead](examples/05-weak-days.json) | every Monday | no | Bookings and calendar, Notifies the staff |
+| [6. Large new reservation](examples/06-large-new-reservation.json) | on the event | yes | Bookings and calendar, Bills and payments, Hears at once when something happens, Notifies the staff |
 | [7. Daily check for missed changes](examples/07-daily-reconcile.json) | every night | no | Bookings and calendar |
 
 All of these ticks are on when a hotel connection is made.

@@ -44,6 +44,12 @@ describe.each(files)('%s', (_file, workflow) => {
 		}
 	});
 
+	// n8n's node fails for one of two events that arrive at the same moment, and that event is lost
+	it('has no Remove Duplicates behind the trigger', () => {
+		if (!workflow.nodes.some(({ type }) => type.endsWith('.tapeChartTrigger'))) return;
+		expect(workflow.nodes.map(({ type }) => type)).not.toContain('n8n-nodes-base.removeDuplicates');
+	});
+
 	it('uses fields and operations our nodes have', () => {
 		for (const { type, parameters } of workflow.nodes) {
 			if (!type.startsWith('n8n-nodes-tape-chart.')) continue;
@@ -66,4 +72,12 @@ describe('the filter of example 6', () => {
 		expect(filter).toContain('$json.data.previousStatus');
 		expect(filter).not.toContain('$json.previousStatus');
 	});
+});
+
+// the PMS sends every amount without a sign: { kind: 'refund', amount: 40 }
+it('example 3 knows a refund by its kind', () => {
+	const [, workflow] = files.find(([file]) => file.includes('/03-'))!;
+	const filter = JSON.stringify(workflow.nodes.find(({ name }) => name === 'Is a Refund'));
+	expect(filter).toContain('$json.data.kind');
+	expect(filter).not.toContain('$json.data.amount');
 });
