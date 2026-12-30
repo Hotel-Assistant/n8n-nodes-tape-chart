@@ -34,6 +34,16 @@ describe.each(files)('%s', (_file, workflow) => {
 		}
 	});
 
+	it('notifies within the rules of the PMS', () => {
+		const started = workflow.nodes.some(({ type }) => type.endsWith('.tapeChartTrigger'));
+		for (const { parameters } of workflow.nodes) {
+			if (parameters.resource !== 'staff') continue;
+			expect(`${parameters.title} ${parameters.text}`).not.toMatch(/https?:\/\/|www\./i);
+			// without the trigger there is no event to make the key from
+			if (!started) expect(parameters.idempotencyKey).not.toBe('');
+		}
+	});
+
 	it('uses fields and operations our nodes have', () => {
 		for (const { type, parameters } of workflow.nodes) {
 			if (!type.startsWith('n8n-nodes-tape-chart.')) continue;
@@ -45,5 +55,15 @@ describe.each(files)('%s', (_file, workflow) => {
 				expect(handlers[String(parameters.resource)]).toHaveProperty(String(parameters.operation));
 			}
 		}
+	});
+});
+
+describe('the filter of example 6', () => {
+	const [, workflow] = files.find(([file]) => file.includes('/06-'))!;
+	const filter = JSON.stringify(workflow.nodes.find(({ name }) => name === 'Became Certain Now'));
+
+	it('reads the status before the change where the PMS puts it', () => {
+		expect(filter).toContain('$json.data.previousStatus');
+		expect(filter).not.toContain('$json.previousStatus');
 	});
 });

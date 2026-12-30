@@ -85,5 +85,9 @@
 		"id": "redeliverWebhook",
 		"method": "POST",
 		"path": "/webhooks/{id}/deliveries/{deliveryId}/redeliver"
-	}
+	},
+	{ "id": "addReservationNote", "method": "POST", "path": "/reservations/{id}/notes" },
+	{ "id": "sendReservationMessage", "method": "POST", "path": "/reservations/{id}/messages" },
+	{ "id": "createNotification", "method": "POST", "path": "/notifications" },
+	{ "id": "updateWebhook", "method": "PATCH", "path": "/webhooks/{id}" }
 ]

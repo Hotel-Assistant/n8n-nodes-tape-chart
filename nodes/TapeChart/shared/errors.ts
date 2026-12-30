@@ -35,6 +35,21 @@ const ADVICE: Record<string, string> = {
 	not_configured: 'Ask whoever looks after the PMS to switch on the REST API.',
 };
 
+/** What to do about a refusal, where the workflow or the hotel can do something. */
+const REASON_ADVICE: Record<string, string> = {
+	send_limit_reached:
+		'The PMS takes 60 notifications an hour and 200 guest messages a day from one connection. Put several things into one notification, or send the rest later.',
+	already_sent_today:
+		'The guest already has this message today, from a workflow, a rule or a colleague. If that is fine, set On Error to Continue.',
+	guest_unreachable:
+		'The guest has no usable email or phone for this template. Correct the contact in the PMS, or use a template of the other kind.',
+	guest_contact_unconfirmed:
+		'The email or phone of this guest was changed by a connection, not by a person. Somebody has to correct it in the PMS or write to the guest from there once.',
+	messages_test_only:
+		'The property is in the test mode for messages. Nothing goes to guests until it is switched off in the PMS.',
+	notes_full: 'The notes of one reservation hold 4000 characters. Shorten them in the PMS.',
+};
+
 const asRecord = (value: unknown): IDataObject =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 		? (value as IDataObject)
@@ -103,6 +118,8 @@ export function problemError(
 		lines.push(`${error.path || 'request'}: ${error.message}`);
 	if (problem.candidates?.length) lines.push(`Candidates: ${problem.candidates.join(', ')}`);
 	if (ADVICE[slug]) lines.push(ADVICE[slug]);
+	const advice = REASON_ADVICE[problem.reason ?? ''];
+	if (advice) lines.push(advice);
 	if (context.needsNewerPms && (status === 404 || status === 405)) {
 		lines.push(
 			'This operation needs a newer PMS version. If the PMS is up to date, check the IDs.',

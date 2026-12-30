@@ -47,19 +47,26 @@ One event looks like this:
   "type": "reservation.cancelled",
   "occurredAt": "2030-05-10T08:00:00+00:00",
   "propertyId": "11111111-1111-4111-8111-111111111111",
-  "data": { "reservationId": "22222222-2222-4222-8222-222222222222", "number": "123456789", "status": "cancelled", "stayState": "cancelled" },
+  "data": { "reservationId": "22222222-2222-4222-8222-222222222222", "number": "123456789", "status": "cancelled", "stayState": "cancelled",
+    "actor": { "kind": "person" }, "changed": ["status"], "previousStatus": "confirmed" },
   "deliveryId": "33333333-3333-4333-8333-333333333333",
   "attempt": 1
 }
 ```
 
+`actor`, `changed` and `previousStatus` come from a newer PMS:
+
+- `actor.kind` is `person` (somebody on the screen), `connection` (with its `connectionId`) or `system` (a scheduled job, online booking, a payment provider).
+- `changed` says what changed: `status`, `stay`, `unit`, `occupancy`, `guest`, `ratePlan`, `price`, `externalReference`, `times`, `services`, and `archived` for a block. It is empty for something new. More words may come later.
+- `previousStatus` is the status of the reservation before the change, empty (`null`) for a new reservation, a payment and a block.
+
 Good to know:
 
 - **n8n must have a public `https` address on port 443.** The PMS does not send to `localhost`, to IP addresses or into a private network. Without a public address use a Schedule Trigger with *Reservation > Get Many*, as in example 7.
-- **Events may be a minute late.** While you listen for a test event in the editor, make the change in the PMS and wait.
+- **Events leave right after the change**, or up to a minute later when that did not work. An older PMS always sends once a minute. While you listen for a test event in the editor, make the change in the PMS and wait.
 - **An event can arrive twice**, and two events can arrive in the wrong order. Put *Remove Duplicates* on `{{ $json.id }}` after the trigger, and read the reservation instead of trusting the event to be the latest.
 - **Events can be lost.** After eight failed attempts the PMS gives up on one. Example 7 finds what was missed.
-- **Skipping own changes has a price.** Two workflows on one connection do not hear each other, and two different connections can still go round in circles.
+- **Skipping own changes has a price.** Two workflows on one connection do not hear each other, and two different connections can still go round in circles; to stop that, filter on `{{ $json.data.actor.kind }}`. What a person does on the PMS screen always arrives.
 - **Set the time zone of the workflow to the one of the hotel** (*Workflow > Settings*). Schedules and `$now` follow it.
 - Every delivery is checked by its signature ([Standard Webhooks](https://www.standardwebhooks.com)). A wrong one is answered with 401 and starts nothing. The test event sent from the PMS screen is answered and starts nothing.
 - Before you change the credential to one of another person or connection, unpublish the workflow. The new one cannot see the old subscription, and events would come twice.
@@ -81,11 +88,13 @@ Good to know:
 
 \* **Needs a newer PMS version.** On an older one these three answer "not found":
 
-| Operation | What the PMS must have |
-|---|---|
-| Reservation > Append Note | `POST /api/v1/reservations/{id}/notes` |
-| Message > Send Template | `POST /api/v1/reservations/{id}/messages` |
-| Staff > Notify | `POST /api/v1/notifications`, with a recipient: a role, a person, or everyone |
+| Operation | What it does | Limits |
+|---|---|---|
+| Reservation > Append Note | Adds a line under the staff notes, never replaces them | 1000 characters, 4000 in all notes of a reservation |
+| Message > Send Template | Queues one of the hotel's own templates to the guest, outside the quiet hours. The answer says `queued`, not delivered | No marketing templates, no free text. The same template once a day per reservation, 200 messages a day |
+| Staff > Notify | Shows a notification in the PMS to a role, a person or everyone | Title 80 characters, text 300, no web addresses. 60 an hour |
+
+The PMS does not send a message to an email or phone that a connection changed, until a person corrects it or writes to the guest from the PMS.
 
 Rates, email design and guest duplicates are not in the node yet. For those use the HTTP Request node with the same credential (*Predefined Credential Type > Tape Chart API*).
 
@@ -126,7 +135,7 @@ A connection may do only what is ticked for it. A new hotel connection starts wi
 A workflow can run twice for one event: n8n retries, the PMS sends again, you press *Retry*. So changes carry an **Idempotency Key**, and the PMS does the same key only once in 24 hours.
 
 - After a Tape Chart Trigger the node makes the key itself: `<event ID>-<node ID>-<item number>`. In the later passes of a loop `-r1`, `-r2` and so on is added.
-- In any other workflow you must fill it in for *Record Payment*, every *Create* and *Send Template*. Use what is the same when the same work is repeated, such as an order number: `={{ "order-" + $json.orderId }}`.
+- In any other workflow you must fill it in for *Record Payment*, every *Create*, *Send Template*, *Append Note* and *Notify*. Use what is the same when the same work is repeated, such as an order number: `={{ "order-" + $json.orderId }}`. Several items need several keys. For scheduled notifications `={{ "arrivals-" + $execution.id }}` is enough, as in the examples.
 - Elsewhere the node falls back to the number of the execution, which covers *Retry On Fail*.
 
 If an error says it is not known whether the change was made, repeat it with the same key.

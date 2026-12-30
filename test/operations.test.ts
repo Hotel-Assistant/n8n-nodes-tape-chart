@@ -28,7 +28,7 @@ describe('the operations of the node', () => {
 	});
 
 	it('are the ones on the coverage list, each with an example', () => {
-		const listed = [...Object.values(coverage.covered), ...Object.keys(coverage.needsNewerPms)];
+		const listed = Object.values(coverage.covered);
 		expect(listed.sort()).toEqual([...inNode].sort());
 		expect([...new Set(samples.map(([key]) => key))].sort()).toEqual([...inNode].sort());
 	});
@@ -43,9 +43,7 @@ describe('the operations of the node', () => {
 
 	it.each(samples)('%s asks the address it stands for', async (key, parameters) => {
 		const id = Object.entries(coverage.covered).find(([, value]) => value === key)?.[0];
-		const expected =
-			operations.find((operation) => operation.id === id) ??
-			(coverage.needsNewerPms as Record<string, { method: string; path: string }>)[key];
+		const expected = operations.find((operation) => operation.id === id)!;
 		const { sent, error } = await run([parametersOf(key, parameters)], pms, { eventId: ID.event });
 		expect(error).toBeUndefined();
 		expect(sent).toHaveLength(1);

@@ -76,10 +76,10 @@ const propertyFields: INodeProperties[] = [
 ];
 
 const keyFields: INodeProperties[] = [
-	idempotencyField('reservation', ['create', 'createMany'], 'required'),
+	idempotencyField('reservation', ['appendNote', 'create', 'createMany'], 'required'),
 	idempotencyField(
 		'reservation',
-		['addService', 'appendNote', 'cancel', 'checkIn', 'checkOut', 'noShow', 'update'],
+		['addService', 'cancel', 'checkIn', 'checkOut', 'noShow', 'update'],
 		'auto',
 	),
 	idempotencyField('folio', ['recordPayment'], 'required'),
@@ -88,7 +88,7 @@ const keyFields: INodeProperties[] = [
 	idempotencyField('guest', ['update'], 'auto'),
 	idempotencyField('guest', ['recordEvent'], 'event'),
 	idempotencyField('message', ['sendTemplate'], 'required'),
-	idempotencyField('staff', ['notify'], 'auto'),
+	idempotencyField('staff', ['notify'], 'required'),
 ];
 
 const operationFields = [

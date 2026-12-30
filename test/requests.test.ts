@@ -52,6 +52,14 @@ describe('the idempotency key', () => {
 			'a message',
 			parametersOf('message:sendTemplate', { reservationId: ID.reservation, templateId: ID.other }),
 		],
+		[
+			'a note',
+			parametersOf('reservation:appendNote', { reservationId: ID.reservation, text: 'x' }),
+		],
+		[
+			'a notification',
+			parametersOf('staff:notify', { recipient: 'everyone', title: 'x', text: 'x' }),
+		],
 	])('is required for %s when no event started the workflow', async (_name, parameters) => {
 		const { sent, error } = await run([parameters], ok);
 		expect(error?.message).toBe('Idempotency Key is required here');
@@ -91,16 +99,30 @@ describe('a notification to the staff', () => {
 		parametersOf('staff:notify', { title: 'Late', text: 'Room 12', ...more });
 
 	it('reaches everyone only when that was chosen', async () => {
-		const forgotten = await run([notify({})], ok);
+		const forgotten = await run([notify({})], ok, { eventId: ID.event });
 		expect(forgotten.error?.message).toContain('Role ID is empty');
 		expect(forgotten.sent).toEqual([]);
 
-		const { sent } = await run([notify({ recipient: 'everyone' })], ok);
+		const { sent } = await run([notify({ recipient: 'everyone' })], ok, {
+			eventId: ID.event,
+		});
 		expect(sent[0].body).toEqual({
-			recipient: { kind: 'everyone' },
+			to: { everyone: true },
 			title: 'Late',
 			text: 'Room 12',
 		});
+	});
+
+	it.each([
+		[{ title: 'x'.repeat(81) }, 'Title is 81 characters long, the PMS takes at most 80'],
+		[{ text: 'x'.repeat(301) }, 'Text is 301 characters long, the PMS takes at most 300'],
+		[{ text: ' ' }, 'Text is empty'],
+	])('is not cut or sent empty', async (more, message) => {
+		const { sent, error } = await run([notify({ recipient: 'everyone', ...more })], ok, {
+			eventId: ID.event,
+		});
+		expect(error?.message).toContain(message);
+		expect(sent).toEqual([]);
 	});
 });
 
@@ -192,8 +214,29 @@ describe('refusals', () => {
 			reservationId: ID.reservation,
 			text: 'x',
 		});
-		const { error } = await run([note], () => problem(404, 'not_found'));
+		const { error } = await run([note], () => problem(404, 'not_found'), {
+			eventId: ID.event,
+		});
 		expect(error?.description).toContain('needs a newer PMS version');
+	});
+
+	it.each([
+		['send_limit_reached', '60 notifications an hour'],
+		['already_sent_today', 'On Error to Continue'],
+		['guest_unreachable', 'no usable email or phone'],
+		['guest_contact_unconfirmed', 'changed by a connection'],
+		['messages_test_only', 'test mode'],
+		['notes_full', '4000 characters'],
+	])('say what to do about %s', async (reason, advice) => {
+		const template = parametersOf('message:sendTemplate', {
+			reservationId: ID.reservation,
+			templateId: ID.other,
+		});
+		const { error, sent } = await run([template], () => problem(409, 'conflict', { reason }), {
+			eventId: ID.event,
+		});
+		expect(sent).toHaveLength(1);
+		expect(error?.description).toContain(advice);
 	});
 
 	it('say that the outcome is unknown and give the key to repeat with', async () => {

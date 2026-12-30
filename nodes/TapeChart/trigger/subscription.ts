@@ -143,15 +143,11 @@ export async function subscribe(context: IHookFunctions): Promise<boolean> {
 		const aboutIgnoreOwn =
 			refused?.slug === 'validation_failed' &&
 			JSON.stringify([refused.detail, refused.errors]).includes('ignoreOwn');
-		if (!aboutIgnoreOwn) throw new NodeApiError(node, error as JsonObject);
-		throw new NodeOperationError(
-			node,
-			'This PMS version cannot skip the changes made by this connection',
-			{
-				description:
-					'Update the PMS, or turn off "Skip Changes Made by This Connection". With it off, a workflow that changes reservations and listens for changes can start itself again and again, so check for that in the workflow.',
-			},
-		);
+		if (!refused || !aboutIgnoreOwn) throw new NodeApiError(node, error as JsonObject);
+		const said = [refused.detail, ...(refused.errors ?? []).map(({ message }) => message)];
+		throw new NodeOperationError(node, 'The PMS cannot skip the changes made by this connection', {
+			description: `The PMS says: ${said.filter(Boolean).join('; ')}. On an older PMS, update it. Or turn off "Skip Changes Made by This Connection": then a workflow that changes reservations and listens for changes can start itself again and again, so check \`data.actor\` in the workflow.`,
+		});
 	}
 
 	const id = String(made.id ?? '');

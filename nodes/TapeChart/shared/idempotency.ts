@@ -5,7 +5,8 @@ export const TRIGGER_TYPE = 'tapeChartTrigger';
 const MAX_KEY = 128;
 
 /**
- * required  the PMS must never do it twice, so without an event ID the person says what "twice" means
+ * required  whatever the PMS refuses without a key, and everything that makes a new record: without an
+ *           event ID the person says what "twice" means
  * auto      falls back to the execution, which is enough for Retry On Fail
  * event     sent only when an event ID or a typed key exists (the PMS keeps these keys forever, and
  *           execution numbers start over on a new n8n)
@@ -57,7 +58,7 @@ export function idempotencyKey(
 		throw new NodeOperationError(node, 'Idempotency Key is required here', {
 			itemIndex,
 			description:
-				'This workflow was not started by the Tape Chart Trigger, so there is no event to recognise a repeat by. Fill in Idempotency Key with something that is the same when the same work is repeated, for example the number of the order or the row.',
+				'This workflow was not started by the Tape Chart Trigger, so there is no event to recognise a repeat by. Fill in Idempotency Key with something that is the same when the same work is repeated, for example the number of the order or the row. For scheduled work the number of the execution will do: ={{ $execution.id }}-{{ $itemIndex }}',
 		});
 	}
 	if (key.length > MAX_KEY) {

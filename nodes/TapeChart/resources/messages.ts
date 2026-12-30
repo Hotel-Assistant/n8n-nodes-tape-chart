@@ -29,16 +29,9 @@ export const messageProperties: INodeProperties[] = [
 		name: 'templateId',
 		search: 'searchTemplates',
 		displayOptions: show('message', ['sendTemplate']),
-		description: 'The template. Marketing templates cannot be sent this way.',
+		description:
+			'The guest gets it in their own language, if it is translated. Marketing templates cannot be sent. The list shows email templates; for an SMS template enter its ID.',
 	}),
-	{
-		displayName: 'Send a Copy',
-		name: 'sendCopy',
-		type: 'boolean',
-		default: false,
-		displayOptions: show('message', ['sendTemplate']),
-		description: 'Whether the hotel gets a copy of the message',
-	},
 ];
 
 export const messageHandlers: Handlers = {
@@ -48,7 +41,6 @@ export const messageHandlers: Handlers = {
 				call.id('reservationId', 'Reservation'),
 				call.propertyId(),
 				call.id('templateId', 'Template'),
-				call.value<boolean>('sendCopy'),
 			),
 			'required',
 		),
@@ -93,6 +85,7 @@ export const staffProperties: INodeProperties[] = [
 		required: true,
 		placeholder: 'front_desk',
 		displayOptions: show('staff', ['notify'], { recipient: ['role'] }),
+		description: 'If the PMS does not know the ID, its answer lists the roles there are',
 	},
 	{
 		displayName: 'Person ID',
@@ -109,7 +102,7 @@ export const staffProperties: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: show('staff', ['notify']),
-		description: 'At most 80 characters',
+		description: 'One line, at most 80 characters, without a web address',
 	},
 	{
 		displayName: 'Text',
@@ -119,7 +112,7 @@ export const staffProperties: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: show('staff', ['notify']),
-		description: 'Plain text, at most 300 characters',
+		description: 'Plain text, at most 300 characters, without a web address',
 	},
 	{
 		displayName: 'Reservation ID',
@@ -134,13 +127,13 @@ export const staffProperties: INodeProperties[] = [
 function recipientOf(call: Call): Recipient {
 	switch (call.value('recipient')) {
 		case 'everyone':
-			return { kind: 'everyone' };
+			return { everyone: true };
 		case 'person':
-			return { kind: 'person', userId: toId(call.value('recipientUserId'), 'Person ID') };
+			return { userId: toId(call.value('recipientUserId'), 'Person ID') };
 		default: {
 			const roleId = call.value('recipientRoleId').trim();
 			if (roleId === '') throw new Error('Role ID is empty. Choose who gets the notification');
-			return { kind: 'role', roleId };
+			return { roleId };
 		}
 	}
 }
@@ -155,6 +148,6 @@ export const staffHandlers: Handlers = {
 				call.value('text'),
 				toOptionalId(call.value('aboutReservationId'), 'Reservation ID'),
 			),
-			'auto',
+			'required',
 		),
 };

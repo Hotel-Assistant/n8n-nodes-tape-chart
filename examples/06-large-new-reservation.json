@@ -11,7 +11,7 @@
         -260
       ],
       "parameters": {
-        "content": "## Large new reservation\nTells the staff about a new reservation of 7 nights or more, or of 1000 or more. A reservation that waits for an online payment is reported when it is paid.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe second part of that needs a PMS that sends `previousStatus` with the event.",
+        "content": "## Large new reservation\nTells the staff about a new reservation of 7 nights or more, or of 1000 or more. A reservation that waits for an online payment is reported when it is paid.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nReporting a paid one needs a PMS that sends `previousStatus` in the event.",
         "height": 240,
         "width": 620
       }
@@ -74,8 +74,8 @@
           },
           "conditions": [
             {
-              "id": "963b51c0-4978-5af6-8a6f-4c141fea7fce",
-              "leftValue": "={{ $json.data.stayState === 'upcoming' && ($json.type === 'reservation.created' || ['held', 'pending', 'payment_pending', 'payment_processing', 'awaiting_payment'].includes($json.previousStatus)) }}",
+              "id": "5a049765-9ffe-5cda-9f9e-ff50d7571126",
+              "leftValue": "={{ $json.data.stayState === 'upcoming' && ($json.type === 'reservation.created' || ['held', 'payment_pending', 'payment_processing', 'expiring', 'payment_failed', 'expired'].includes($json.data.previousStatus)) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",

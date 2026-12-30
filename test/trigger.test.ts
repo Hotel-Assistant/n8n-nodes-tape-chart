@@ -150,6 +150,19 @@ describe('publishing and unpublishing', () => {
 		expect(await node.checkExists()).toBe(true);
 	});
 
+	it('repeats the reason of a PMS that knows the setting and refuses it', async () => {
+		const node = trigger(PARAMETERS, ({ method }) =>
+			method === 'GET'
+				? { body: { items: [], next: null } }
+				: problem(400, 'validation_failed', {
+						detail: 'ignoreOwn needs a subscription that belongs to a connection',
+					}),
+		);
+		await expect(node.publish()).rejects.toMatchObject({
+			description: expect.stringContaining('belongs to a connection'),
+		});
+	});
+
 	it('leaves nothing behind when no secret came', async () => {
 		const { pms, rows } = fakePms({ givesSecret: false });
 		const node = trigger(PARAMETERS, pms);
@@ -195,6 +208,9 @@ describe('a delivery', () => {
 			number: '123456789',
 			status: 'cancelled',
 			stayState: 'cancelled',
+			actor: { kind: 'connection', connectionId: ID.other },
+			changed: ['status'],
+			previousStatus: 'confirmed',
 		},
 		deliveryId: ID.other,
 		attempt: 1,

@@ -36,7 +36,10 @@
 		"listRoomTypes": "property:getRoomTypes",
 		"listUnits": "property:getUnits",
 		"listServices": "property:getServices",
-		"propertySetup": "property:getSetup"
+		"propertySetup": "property:getSetup",
+		"addReservationNote": "reservation:appendNote",
+		"sendReservationMessage": "message:sendTemplate",
+		"createNotification": "staff:notify"
 	},
 	"usedInside": {
 		"me": "the test of the credential",
@@ -70,11 +73,7 @@
 		"listGuestDuplicates": "next round: Guest Duplicate",
 		"markGuestsDifferent": "next round: Guest Duplicate",
 		"mergeSureGuestDuplicates": "next round: Guest Duplicate",
-		"mergeGuests": "next round: Guest Duplicate"
-	},
-	"needsNewerPms": {
-		"reservation:appendNote": { "method": "POST", "path": "/reservations/{id}/notes" },
-		"message:sendTemplate": { "method": "POST", "path": "/reservations/{id}/messages" },
-		"staff:notify": { "method": "POST", "path": "/notifications" }
+		"mergeGuests": "next round: Guest Duplicate",
+		"updateWebhook": "not needed: publishing makes the subscription again with the new settings"
 	}
 }

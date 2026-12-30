@@ -68,7 +68,8 @@ export class TapeChartTrigger implements INodeType {
 					{
 						name: 'Reservation Updated',
 						value: 'reservation.updated',
-						description: 'Dates, room, party, guest, price or services changed',
+						description:
+							'Dates, room, party, guest, price, services or status changed. What exactly is in data.changed.',
 					},
 				],
 				default: [],

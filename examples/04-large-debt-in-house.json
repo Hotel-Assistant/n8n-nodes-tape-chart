@@ -132,7 +132,7 @@
         "title": "=Large debts in the house: {{ $json.data.length }}",
         "text": "={{ $json.data.map((r) => `${r.number}: ${r.balance} ${r.currency}`).join('\\n').slice(0, 300) }}",
         "aboutReservationId": "",
-        "idempotencyKey": ""
+        "idempotencyKey": "={{ \"large-debts-\" + $execution.id }}"
       }
     }
   ],

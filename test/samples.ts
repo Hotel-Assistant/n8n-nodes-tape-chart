@@ -191,7 +191,7 @@ export const samples: Array<[key: string, parameters: IDataObject]> = [
 	['property:getUnits', { propertyId, filters: { roomTypeId: ID.other } }],
 	['property:getServices', { propertyId, includeArchived: true }],
 	['property:getSetup', { propertyId }],
-	['message:sendTemplate', { propertyId, reservationId, templateId: ID.other, sendCopy: true }],
+	['message:sendTemplate', { propertyId, reservationId, templateId: ID.other }],
 	[
 		'staff:notify',
 		{
@@ -203,6 +203,17 @@ export const samples: Array<[key: string, parameters: IDataObject]> = [
 			aboutReservationId: reservationId,
 		},
 	],
+	[
+		'staff:notify',
+		{
+			propertyId,
+			recipient: 'person',
+			recipientUserId: ID.other,
+			title: 'Transfer',
+			text: 'Confirmed',
+		},
+	],
+	['staff:notify', { propertyId, recipient: 'everyone', title: 'Fire drill', text: 'At 11:00' }],
 ];
 
 export const parametersOf = (key: string, parameters: IDataObject): IDataObject => {

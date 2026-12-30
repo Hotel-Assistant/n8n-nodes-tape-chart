@@ -1,43 +1,47 @@
 import type { IDataObject } from 'n8n-workflow';
 
-/**
- * The requests of the three operations that need a newer PMS. The PMS side is still being finished,
- * so their paths and bodies are written here and nowhere else.
- */
+import { toText } from './values';
+
+/** The requests of the three operations that older PMS versions do not have. */
 export interface NewerRequest {
 	path: string;
 	body: IDataObject;
 }
 
 /** Everyone is a choice of its own, so nobody notifies the whole hotel by leaving a field empty. */
-export type Recipient =
-	| { kind: 'role'; roleId: string }
-	| { kind: 'person'; userId: string }
-	| { kind: 'everyone' };
+export type Recipient = { roleId: string } | { userId: string } | { everyone: true };
 
 export const noteRequest = (
 	reservationId: string,
 	propertyId: string | undefined,
 	text: string,
-): NewerRequest => ({ path: `/reservations/${reservationId}/notes`, body: { propertyId, text } });
+): NewerRequest => ({
+	path: `/reservations/${reservationId}/notes`,
+	body: { propertyId, text: toText(text, 'Text', 1000) },
+});
 
 export const templateRequest = (
 	reservationId: string,
 	propertyId: string | undefined,
 	templateId: string,
-	sendCopy: boolean,
 ): NewerRequest => ({
 	path: `/reservations/${reservationId}/messages`,
-	body: { propertyId, templateId, sendCopy: sendCopy || undefined },
+	body: { propertyId, templateId },
 });
 
 export const notificationRequest = (
 	propertyId: string | undefined,
-	recipient: Recipient,
+	to: Recipient,
 	title: string,
 	text: string,
 	reservationId?: string,
 ): NewerRequest => ({
 	path: '/notifications',
-	body: { propertyId, recipient, title, text, reservationId },
+	body: {
+		propertyId,
+		to,
+		title: toText(title, 'Title', 80),
+		text: toText(text, 'Text', 300),
+		reservationId,
+	},
 });

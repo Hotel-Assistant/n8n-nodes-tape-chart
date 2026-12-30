@@ -9,7 +9,7 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const here = (name) => new URL(`../test/${name}`, import.meta.url);
 
 const known = read(here('api-operations.json'));
-const { covered, usedInside, out, needsNewerPms } = read(here('api-coverage.json'));
+const { covered, usedInside, out } = read(here('api-coverage.json'));
 const problems = [];
 
 const said = [covered, usedInside, out].flatMap((group) => Object.keys(group));
@@ -35,14 +35,9 @@ if (document) {
 	);
 	const knownLines = known.map(line);
 	const liveLines = live.map(line);
-	const newer = Object.values(needsNewerPms).map(({ method, path }) => `${method} ${path}`);
 	for (const operation of live) {
 		if (knownLines.includes(line(operation))) continue;
-		problems.push(
-			newer.includes(`${operation.method} ${operation.path}`)
-				? `the PMS now has ${line(operation)}: move it from needsNewerPms to covered`
-				: `the PMS has ${line(operation)}, the list does not`,
-		);
+		problems.push(`the PMS has ${line(operation)}, the list does not`);
 	}
 	for (const text of knownLines) {
 		if (!liveLines.includes(text)) problems.push(`the list has ${text}, the PMS does not`);
@@ -54,5 +49,5 @@ if (problems.length > 0) {
 	process.exit(1);
 }
 console.log(
-	`${known.length} API operations: ${Object.keys(covered).length} in the node, ${Object.keys(usedInside).length} used inside, ${Object.keys(out).length} left out. ${Object.keys(needsNewerPms).length} more need a newer PMS.`,
+	`${known.length} API operations: ${Object.keys(covered).length} in the node, ${Object.keys(usedInside).length} used inside, ${Object.keys(out).length} left out.`,
 );

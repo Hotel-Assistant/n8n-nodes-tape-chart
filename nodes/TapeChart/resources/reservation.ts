@@ -736,6 +736,6 @@ export const reservationHandlers: Handlers = {
 	appendNote: async (call) =>
 		await call.sendNewer(
 			noteRequest(call.id('reservationId', 'Reservation'), call.propertyId(), call.value('text')),
-			'auto',
+			'required',
 		),
 };

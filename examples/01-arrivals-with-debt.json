@@ -98,7 +98,7 @@
         "title": "=Arrivals with debt today: {{ $json.data.length }}",
         "text": "={{ $json.data.map((r) => `${r.number}: ${r.balance} ${r.currency}`).join('\\n').slice(0, 300) }}",
         "aboutReservationId": "",
-        "idempotencyKey": ""
+        "idempotencyKey": "={{ \"arrivals-with-debt-\" + $execution.id }}"
       }
     }
   ],

@@ -155,7 +155,7 @@
         "title": "=Weak nights ahead: {{ $json.data.length }}",
         "text": "={{ $json.data.map((d) => `${d.date}: ${d.sum_freeUnits} of ${d.sum_totalUnits} free`).join('\\n').slice(0, 300) }}",
         "aboutReservationId": "",
-        "idempotencyKey": ""
+        "idempotencyKey": "={{ \"weak-nights-\" + $execution.id }}"
       }
     }
   ],

@@ -91,3 +91,13 @@ export function toJson<T>(value: unknown, label: string, isRight: (parsed: unkno
 
 export const isPlainObject = (value: unknown): boolean =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Refused here rather than cut: half a sentence to the staff is worse than an error. */
+export function toText(value: unknown, label: string, max: number): string {
+	const text = String(value ?? '').trim();
+	if (text === '') throw new Error(`${label} is empty`);
+	if (text.length > max) {
+		throw new Error(`${label} is ${text.length} characters long, the PMS takes at most ${max}`);
+	}
+	return text;
+}

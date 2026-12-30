@@ -7,6 +7,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
+    # They move together with @n8n/node-cli: it brings its own ESLint 9 and a typescript-eslint that
+    # takes TypeScript below 6.1, and its templates use TypeScript 5.9. Vitest moves by hand.
+    ignore:
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
     directory: '/'
