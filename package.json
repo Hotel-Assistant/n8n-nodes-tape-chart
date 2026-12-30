@@ -1,0 +1,64 @@
+{
+	"name": "n8n-nodes-tape-chart",
+	"version": "0.1.0",
+	"description": "n8n nodes for the Tape Chart hotel PMS: reservations, rooms, guests, folios and signed webhooks",
+	"license": "MIT",
+	"homepage": "https://github.com/Hotel-Assistant/n8n-nodes-tape-chart#readme",
+	"bugs": {
+		"url": "https://github.com/Hotel-Assistant/n8n-nodes-tape-chart/issues"
+	},
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"tape-chart",
+		"hotel",
+		"pms"
+	],
+	"author": {
+		"name": "Hotel Assistant",
+		"email": "iezhkv@users.noreply.github.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Hotel-Assistant/n8n-nodes-tape-chart.git"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"typecheck": "tsc --noEmit -p test/tsconfig.json",
+		"test": "vitest run",
+		"check:api": "node scripts/check-api-operations.mjs",
+		"check:secrets": "node scripts/check-secrets.mjs",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/TapeChartApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/TapeChart/TapeChart.node.js",
+			"dist/nodes/TapeChart/TapeChartTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.4",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2",
+		"vitest": "^4.0.0"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

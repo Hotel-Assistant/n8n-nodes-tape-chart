@@ -1,0 +1,48 @@
+# DISABLED ON PURPOSE. Nothing is published from a tag, a push or a merge.
+#
+# To publish, all of these must be true:
+#   1. a maintainer starts this workflow by hand and types the version;
+#   2. the repository variable NPM_PUBLISH_ENABLED is set to "true";
+#   3. the "npm" environment of the repository asks a person to approve (Settings > Environments);
+#   4. npm trusts this repository and this file (package settings > Trusted Publisher),
+#      so there is no npm token anywhere.
+name: Publish to npm (manual, disabled)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in package.json, typed again
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: vars.NPM_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # signs the provenance statement and identifies this workflow to npm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The typed version is the one in package.json
+        env:
+          VERSION: ${{ inputs.version }}
+        run: test "$(node -p "require('./package.json').version")" = "$VERSION"
+      - run: npm ci
+      - run: npm run check:secrets
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      # prepublishOnly stops a plain `npm publish` from a computer; here the same checks have just run
+      - run: npm publish --provenance --access public --ignore-scripts

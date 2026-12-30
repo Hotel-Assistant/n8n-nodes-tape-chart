@@ -1,0 +1,190 @@
+{
+  "name": "Tape Chart: money returned",
+  "nodes": [
+    {
+      "id": "04decbfc-a5e6-5488-95fc-cc9147ef63b3",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Money returned\nTells the staff when a refund is recorded. A refund comes as a payment with a minus.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe connection must be allowed to see bills.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "5910ea72-5fde-54f6-ae2c-e7bfff7b89dd",
+      "name": "Payment Recorded",
+      "type": "n8n-nodes-tape-chart.tapeChartTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "events": [
+          "payment.recorded"
+        ],
+        "ignoreOwn": true,
+        "fetchFull": false
+      }
+    },
+    {
+      "id": "8a3ad1d0-ccd7-5197-a0b5-842fef341686",
+      "name": "Each Event Once",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a948f0c9-94ba-56ef-9a07-93faf4097010",
+      "name": "Is a Refund",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ea48806c-56f3-5b76-a78a-4538d204e2fb",
+              "leftValue": "={{ $json.data.amount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a70049d2-ae1e-5760-9e76-6fc25686f239",
+      "name": "Get Reservation",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "get",
+        "propertyId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.propertyId }}"
+        },
+        "reservationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.reservationId }}"
+        }
+      }
+    },
+    {
+      "id": "31ca6437-5c63-5825-8f23-43aec04d96ee",
+      "name": "Notify Staff",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "staff",
+        "operation": "notify",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "recipient": "role",
+        "recipientRoleId": "",
+        "title": "=Money returned: {{ $json.number }}",
+        "text": "={{ $('Is a Refund').item.json.data.amount }} {{ $('Is a Refund').item.json.data.currency }}, {{ $('Is a Refund').item.json.data.method }}",
+        "aboutReservationId": "={{ $json.id }}",
+        "idempotencyKey": ""
+      }
+    }
+  ],
+  "connections": {
+    "Payment Recorded": {
+      "main": [
+        [
+          {
+            "node": "Each Event Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Event Once": {
+      "main": [
+        [
+          {
+            "node": "Is a Refund",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a Refund": {
+      "main": [
+        [
+          {
+            "node": "Get Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reservation": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

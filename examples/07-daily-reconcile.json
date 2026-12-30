@@ -1,0 +1,130 @@
+{
+  "name": "Tape Chart: daily check for missed changes",
+  "nodes": [
+    {
+      "id": "1a443420-c4c4-5fce-adfd-73e76161997d",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Daily check for missed changes\nWebhooks can be lost while n8n is down: after eight failed attempts the PMS stops trying. Once a day this reads everything changed in the last two days and lets through each change it has not seen before.\n\nPut your own steps after **Your Steps Here**. The list may also hold changes your webhook workflows already handled, so those steps must be safe to repeat.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "5b78aac2-821e-524c-ba79-c482a8e427fa",
+      "name": "Every Night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 4 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e3f8ffd1-c1ec-5ff6-8f26-91a2c9e700c7",
+      "name": "Changed in Two Days",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "getAll",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "view": "filters",
+        "returnAll": true,
+        "filters": {
+          "dateFilter": "modified",
+          "from": "={{ $now.minus({ days: 2 }).toISO() }}"
+        }
+      }
+    },
+    {
+      "id": "7efc37c9-8c6f-59be-bd86-7657983aee65",
+      "name": "Not Seen Before",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id }}/{{ $json.updatedAt }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "8d17bf6b-76ac-5e7c-8880-d4bfbf554907",
+      "name": "Your Steps Here",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Every Night": {
+      "main": [
+        [
+          {
+            "node": "Changed in Two Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed in Two Days": {
+      "main": [
+        [
+          {
+            "node": "Not Seen Before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Seen Before": {
+      "main": [
+        [
+          {
+            "node": "Your Steps Here",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

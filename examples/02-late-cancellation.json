@@ -1,0 +1,199 @@
+{
+  "name": "Tape Chart: late cancellation",
+  "nodes": [
+    {
+      "id": "85c38319-d999-53c3-8c7b-fe5ed3d65e1a",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Late cancellation\nTells the staff at once when a stay that starts within three days is cancelled.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "08d90829-2e0d-596f-8def-d2f1714d54ab",
+      "name": "Reservation Cancelled",
+      "type": "n8n-nodes-tape-chart.tapeChartTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "events": [
+          "reservation.cancelled"
+        ],
+        "ignoreOwn": true,
+        "fetchFull": false
+      }
+    },
+    {
+      "id": "0b8d9395-eda1-5ea1-a065-1427222d58f9",
+      "name": "Each Event Once",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "07e80858-6ede-53f0-95aa-f351895f735c",
+      "name": "Get Reservation",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "get",
+        "propertyId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.propertyId }}"
+        },
+        "reservationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.reservationId }}"
+        }
+      }
+    },
+    {
+      "id": "8bffe071-3551-5d9c-9944-4a4481e54a42",
+      "name": "Starts Within 3 Days",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "35d28afa-5aa4-5823-97a6-971a7dd5ea95",
+              "leftValue": "={{ $json.checkIn }}",
+              "rightValue": "={{ $now.plus({ days: 3 }).toISODate() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "beforeOrEquals"
+              }
+            },
+            {
+              "id": "314d9a13-ddc6-595d-8fe9-d7209b835044",
+              "leftValue": "={{ $json.checkIn }}",
+              "rightValue": "={{ $now.toISODate() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "afterOrEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "27f71d56-b87e-597a-845e-a9abd496402d",
+      "name": "Notify Staff",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "staff",
+        "operation": "notify",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "recipient": "role",
+        "recipientRoleId": "",
+        "title": "=Late cancellation: {{ $json.number }}",
+        "text": "={{ $json.roomTypeName }}, room {{ $json.unitNumber }}, {{ $json.checkIn }} to {{ $json.checkOut }}",
+        "aboutReservationId": "={{ $json.id }}",
+        "idempotencyKey": ""
+      }
+    }
+  ],
+  "connections": {
+    "Reservation Cancelled": {
+      "main": [
+        [
+          {
+            "node": "Each Event Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Event Once": {
+      "main": [
+        [
+          {
+            "node": "Get Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reservation": {
+      "main": [
+        [
+          {
+            "node": "Starts Within 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Starts Within 3 Days": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

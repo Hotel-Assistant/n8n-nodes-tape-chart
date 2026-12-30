@@ -1,0 +1,143 @@
+{
+  "name": "Tape Chart: arrivals today that still owe",
+  "nodes": [
+    {
+      "id": "ce7d7b0f-e68b-507c-a0e5-d96131b001fd",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Arrivals today that still owe\nEvery morning at 7:00 tells the staff which guests arriving today have not paid in full.\n\nChoose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe connection must be allowed to see bills.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "716a70ca-5e82-5ad0-90ba-736e1f55969a",
+      "name": "Every Morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "36395958-2257-57e5-93a1-ae6f4a88e23b",
+      "name": "Arrivals With Debt",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "getAll",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "view": "arrivals_today",
+        "returnAll": true,
+        "filters": {
+          "owing": true
+        }
+      }
+    },
+    {
+      "id": "814a6c8b-519b-5407-8e76-0aa7078b1513",
+      "name": "Put Together",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "data",
+        "include": "allFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "90b0d7d2-99e8-58a2-9176-7bf417aa5800",
+      "name": "Notify Staff",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "staff",
+        "operation": "notify",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "recipient": "role",
+        "recipientRoleId": "",
+        "title": "=Arrivals with debt today: {{ $json.data.length }}",
+        "text": "={{ $json.data.map((r) => `${r.number}: ${r.balance} ${r.currency}`).join('\\n').slice(0, 300) }}",
+        "aboutReservationId": "",
+        "idempotencyKey": ""
+      }
+    }
+  ],
+  "connections": {
+    "Every Morning": {
+      "main": [
+        [
+          {
+            "node": "Arrivals With Debt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arrivals With Debt": {
+      "main": [
+        [
+          {
+            "node": "Put Together",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put Together": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

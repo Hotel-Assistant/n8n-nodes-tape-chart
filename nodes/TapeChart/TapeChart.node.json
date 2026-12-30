@@ -1,0 +1,14 @@
+{
+	"node": "n8n-nodes-tape-chart.tapeChart",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Productivity"],
+	"resources": {
+		"credentialDocumentation": [
+			{ "url": "https://github.com/Hotel-Assistant/n8n-nodes-tape-chart#connect-to-your-pms" }
+		],
+		"primaryDocumentation": [
+			{ "url": "https://github.com/Hotel-Assistant/n8n-nodes-tape-chart#readme" }
+		]
+	}
+}

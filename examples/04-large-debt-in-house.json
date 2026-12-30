@@ -1,0 +1,188 @@
+{
+  "name": "Tape Chart: large debt in the house",
+  "nodes": [
+    {
+      "id": "87419cb5-9bfa-5a2b-8a1e-78f06d9fbd2a",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Large debt in the house\nEvery evening lists guests in the house who owe more than 500. Change the sum in the filter.\n\nChoose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe connection must be allowed to see bills.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "74a690cc-c74d-5008-851d-13f9e0d23b1c",
+      "name": "Every Evening",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e1369c9c-45cb-52ca-9af7-cbf3e7a3ef99",
+      "name": "In House With Debt",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "getAll",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "view": "in_house",
+        "returnAll": true,
+        "filters": {
+          "owing": true
+        }
+      }
+    },
+    {
+      "id": "33cfc013-b5fc-5fc1-9b84-5af2b9762a94",
+      "name": "Owes More Than 500",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "499a0a04-0a3e-5e5f-9bd2-4074782559a1",
+              "leftValue": "={{ $json.balance }}",
+              "rightValue": 500,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "b6f46cfa-c1c4-5382-a2b3-0af25e6ee4f7",
+      "name": "Put Together",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "data",
+        "include": "allFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "62b9fdf4-a5e2-5264-a996-869b846baa2d",
+      "name": "Notify Staff",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "resource": "staff",
+        "operation": "notify",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "recipient": "role",
+        "recipientRoleId": "",
+        "title": "=Large debts in the house: {{ $json.data.length }}",
+        "text": "={{ $json.data.map((r) => `${r.number}: ${r.balance} ${r.currency}`).join('\\n').slice(0, 300) }}",
+        "aboutReservationId": "",
+        "idempotencyKey": ""
+      }
+    }
+  ],
+  "connections": {
+    "Every Evening": {
+      "main": [
+        [
+          {
+            "node": "In House With Debt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In House With Debt": {
+      "main": [
+        [
+          {
+            "node": "Owes More Than 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owes More Than 500": {
+      "main": [
+        [
+          {
+            "node": "Put Together",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put Together": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

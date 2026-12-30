@@ -1,0 +1,245 @@
+{
+  "name": "Tape Chart: large new reservation",
+  "nodes": [
+    {
+      "id": "233a51e1-e5f0-5f36-9596-1a83789ec7d7",
+      "name": "Read Me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## Large new reservation\nTells the staff about a new reservation of 7 nights or more, or of 1000 or more. A reservation that waits for an online payment is reported when it is paid.\n\nThe PMS reaches n8n only at a public https address. Choose your Tape Chart credential in every Tape Chart node, and who gets the message in **Notify Staff**. **Staff > Notify needs a newer PMS version**; until then put an email or chat node in its place.\n\nThe second part of that needs a PMS that sends `previousStatus` with the event.",
+        "height": 240,
+        "width": 620
+      }
+    },
+    {
+      "id": "f4ae190b-b08f-5517-9b9a-2cda1c63e5fa",
+      "name": "Reservation Made or Paid",
+      "type": "n8n-nodes-tape-chart.tapeChartTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "events": [
+          "reservation.created",
+          "reservation.updated"
+        ],
+        "ignoreOwn": true,
+        "fetchFull": false
+      }
+    },
+    {
+      "id": "15d21d6f-fc24-588c-a2aa-8534f91bf369",
+      "name": "Each Event Once",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0ee21769-b434-540a-ab12-83cea9dd176c",
+      "name": "Became Certain Now",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "963b51c0-4978-5af6-8a6f-4c141fea7fce",
+              "leftValue": "={{ $json.data.stayState === 'upcoming' && ($json.type === 'reservation.created' || ['held', 'pending', 'payment_pending', 'payment_processing', 'awaiting_payment'].includes($json.previousStatus)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a2518e95-bb64-5497-8335-aa5ea30cf391",
+      "name": "Get Reservation",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "reservation",
+        "operation": "get",
+        "propertyId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.propertyId }}"
+        },
+        "reservationId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.data.reservationId }}"
+        }
+      }
+    },
+    {
+      "id": "f7da72a2-2d99-5e5f-919c-dad12a7ad9fe",
+      "name": "Is Large",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7899a953-0e00-5f69-8554-fa19978e2e07",
+              "leftValue": "={{ $json.nights }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "5a48152d-f4b9-5bcc-a260-4a586b790242",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 1000,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "9deb3c60-b2fb-5d7d-80e3-17825f544739",
+      "name": "Notify Staff",
+      "type": "n8n-nodes-tape-chart.tapeChart",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "staff",
+        "operation": "notify",
+        "propertyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "recipient": "role",
+        "recipientRoleId": "",
+        "title": "=Large reservation: {{ $json.number }}",
+        "text": "={{ $json.nights }} nights from {{ $json.checkIn }}, {{ $json.roomTypeName }}, {{ $json.total }} {{ $json.currency }}",
+        "aboutReservationId": "={{ $json.id }}",
+        "idempotencyKey": ""
+      }
+    }
+  ],
+  "connections": {
+    "Reservation Made or Paid": {
+      "main": [
+        [
+          {
+            "node": "Each Event Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Event Once": {
+      "main": [
+        [
+          {
+            "node": "Became Certain Now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Became Certain Now": {
+      "main": [
+        [
+          {
+            "node": "Get Reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reservation": {
+      "main": [
+        [
+          {
+            "node": "Is Large",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Large": {
+      "main": [
+        [
+          {
+            "node": "Notify Staff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
